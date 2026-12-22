@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secret Santa — Zero-Server Private Gift Exchange</title>
+  <meta name="description" content="A privacy-first Secret Santa generator hosted on GitHub Pages. Zero servers, zero tracking, strict CSP, and AES-256-GCM encrypted URL fragment reveal links.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none';">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%23E03119'/%3E%3Cpath d='M16 7v18M7 16h18' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='square'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="./" class="brand" id="brand-home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 1.5v9M1.5 6h9"/>
+          </svg>
+        </span>
+        <span>Secret Santa</span>
+      </a>
+
+      <div class="header-actions">
+        <span class="privacy-telemetry-tag" aria-live="polite">
+          <span class="privacy-dot" aria-hidden="true"></span>
+          <span id="header-telemetry">0 external requests · zero storage</span>
+        </span>
+        <button type="button" class="btn-audit" id="btn-open-audit">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M8 1.5L2.5 3.8v4.1c0 3.3 2.3 5.7 5.5 6.6 3.2-.9 5.5-3.3 5.5-6.6V3.8L8 1.5z"/>
+            <path d="M5.6 8.1l1.7 1.7 3.2-3.4"/>
+          </svg>
+          <span>Privacy Audit</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ====================================================================
+         ORGANIZER VIEW
+         ==================================================================== -->
+    <div id="organizer-view">
+      <section class="hero">
+        <p class="hero-kicker">Client-Side · Zero-Server · Open Source</p>
+        <h1 class="hero-title">Private gift draws<span class="hero-accent">.</span></h1>
+        <p class="hero-subtitle">
+          Every match is drawn locally with Web Crypto and sealed into a private URL fragment.
+          Names never leave your browser, nothing is stored, and you stay blind so you can join the exchange too.
+        </p>
+
+        <div class="privacy-spec-strip" aria-label="Privacy specifications">
+          <div class="spec-item">
+            <span class="spec-label">Transport</span>
+            <span class="spec-value">URL #fragment only</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Cipher</span>
+            <span class="spec-value">AES-256-GCM</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Network Policy</span>
+            <span class="spec-value mono">connect-src 'none'</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Organizer View</span>
+            <span class="spec-value">Strictly Blind</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 — Event Details -->
+      <section class="swiss-section" aria-labelledby="heading-event">
+        <div class="section-rail">
+          <span class="section-index">01</span>
+          <h2 class="section-heading" id="heading-event">Event Details</h2>
+          <p class="section-desc">Embedded inside each encrypted link. Leave blank if you prefer.</p>
+        </div>
+
+        <div class="section-body">
+          <div class="form-grid">
+            <div class="field field-full">
+              <label class="field-label" for="event-title">
+                Exchange Title <span class="field-optional">(optional)</span>
+              </label>
+              <input
+                type="text"
+                id="event-title"
+                class="input"
+                maxlength="80"
+                autocomplete="off"
+                placeholder="e.g. Winter Gift Exchange 2026"
+              >
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="event-budget">
+                Budget <span class="field-optional">(optional)</span>
+              </label>
+              <input
+                type="text"
+                id="event-budget"
+                class="input"
+                maxlength="40"
+                autocomplete="off"
+                placeholder="e.g. $30 max"
+              >
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="event-date">
+                Exchange Date <span class="field-optional">(optional)</span>
+              </label>
+              <input
+                type="date"
+                id="event-date"
+                class="input"
+              >
+            </div>
+
+            <div class="field field-full">
+              <label class="field-label" for="event-notes">
+                Notes or Location <span class="field-optional">(optional)</span>
+              </label>
+              <textarea
+                id="event-notes"
+                class="textarea"
+                maxlength="240"
+                placeholder="e.g. Wrap gifts with recipient's name only. Meet at 7 PM."
+              ></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 — Participants -->
+      <section class="swiss-section" aria-labelledby="heading-participants">
+        <div class="section-rail">
+          <span class="section-index">02</span>
+          <h2 class="section-heading" id="heading-participants">Participants</h2>
+          <p class="section-desc">Add at least three people. Gift hints are visible only to whoever draws that person.</p>
+        </div>
+
+        <div class="section-body">
+          <div class="participants-header" aria-hidden="true">
+            <span class="col-label">#</span>
+            <span class="col-label">Name</span>
+            <span class="col-label">Gift Hint / Wishlist</span>
+            <span></span>
+          </div>
+
+          <div class="participants-list" id="participants-list"></div>
+
+          <div class="participants-toolbar">
+            <div class="toolbar-left">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-participant">
+                + Add Participant
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-bulk">
+                Paste List
+              </button>
+            </div>
+            <span class="participant-count" id="participant-count">0 ready (min. 3)</span>
+          </div>
+
+          <div class="bulk-panel hidden" id="bulk-panel">
+            <p class="bulk-panel-help">
+              Enter one participant per line. Optionally separate a gift hint with <code> - </code> (e.g. <code>Maya - pour-over coffee or wool socks</code>).
+            </p>
+            <textarea
+              id="bulk-input"
+              class="textarea"
+              rows="4"
+              placeholder="Alice - hardcover sci-fi&#10;Bob - dark chocolate&#10;Clara - ceramic mug"
+            ></textarea>
+            <div class="bulk-actions">
+              <button type="button" class="btn btn-dark btn-sm" id="btn-bulk-apply">Add Lines</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-bulk-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 — Exclusion Rules -->
+      <section class="swiss-section" aria-labelledby="heading-exclusions">
+        <div class="section-rail">
+          <span class="section-index">03</span>
+          <h2 class="section-heading" id="heading-exclusions">Exclusions</h2>
+          <p class="section-desc">Optional rules to prevent partners, households, or repeat matches from drawing each other.</p>
+        </div>
+
+        <div class="section-body">
+          <div class="exclusion-builder">
+            <select id="exclusion-from" class="select" aria-label="First participant in exclusion rule">
+              <option value="">Select person A…</option>
+            </select>
+
+            <button
+              type="button"
+              id="btn-exclusion-dir"
+              class="btn-direction"
+              title="Toggle mutual or one-way exclusion"
+            >↮ Mutual</button>
+
+            <select id="exclusion-to" class="select" aria-label="Second participant in exclusion rule">
+              <option value="">Select person B…</option>
+            </select>
+
+            <button type="button" id="btn-add-exclusion" class="btn btn-secondary">
+              Add Rule
+            </button>
+          </div>
+
+          <p class="exclusion-hint" id="exclusion-hint">
+            Mutual (↮): neither person can draw the other — ideal for partners or households.
+          </p>
+
+          <div class="exclusions-list" id="exclusions-list" aria-live="polite"></div>
+
+          <div class="alert alert-error hidden" id="feasibility-alert" role="alert"></div>
+        </div>
+      </section>
+
+      <!-- 04 — Draw & Generate -->
+      <section class="swiss-section swiss-section-last" aria-labelledby="heading-generate">
+        <div class="section-rail">
+          <span class="section-index">04</span>
+          <h2 class="section-heading" id="heading-generate">Seal Links</h2>
+          <p class="section-desc">Assignments are encrypted with unique 256-bit keys and erased from memory immediately.</p>
+        </div>
+
+        <div class="section-body">
+          <div class="generate-bar">
+            <p class="generate-note">
+              You will only see each participant’s sealed URL — never who they drew. Send each link privately.
+            </p>
+            <button type="button" class="btn btn-primary" id="btn-generate">
+              Generate Sealed Links
+            </button>
+          </div>
+
+          <div class="alert alert-error hidden" id="generate-error" role="alert"></div>
+
+          <!-- Sealed Output (Blind Mode) -->
+          <div id="results-section" class="hidden">
+            <div class="blind-banner">
+              <div>
+                <h3 class="blind-banner-title">Blind Organizer Mode Active</h3>
+                <p class="blind-banner-text">
+                  Plaintext pairings have been discarded from memory. Copy and deliver each person’s link over a private message.
+                </p>
+              </div>
+              <span class="blind-progress" id="blind-progress">0 / 0 shared</span>
+            </div>
+
+            <div class="links-list" id="links-list" aria-label="Sealed participant reveal links"></div>
+
+            <div class="results-footer">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-redraw">
+                Redraw New Pairings
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-all">
+                Clear Session &amp; Wipe Memory
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         RECIPIENT REVEAL VIEW (#s1-...)
+         ==================================================================== -->
+    <div id="reveal-view" class="reveal-shell hidden">
+      <div id="reveal-error-box" class="envelope-card hidden" role="alert">
+        <div class="envelope-top">
+          <span class="envelope-kicker">Decryption Failed</span>
+          <span class="envelope-seal-badge">INVALID</span>
+        </div>
+        <div class="envelope-body">
+          <h1 class="reveal-salutation">Unable to open this seal.</h1>
+          <p class="reveal-caution" id="reveal-error-text">
+            Authentication failed. The link may have been cut off or altered.
+          </p>
+          <a href="./" class="btn btn-dark" id="btn-error-create-own">Start a New Exchange</a>
+        </div>
+      </div>
+
+      <article id="reveal-card" class="envelope-card hidden">
+        <div class="envelope-top">
+          <span class="envelope-kicker">End-to-End URL Fragment · AES-256-GCM</span>
+          <span class="envelope-seal-badge" id="reveal-seal-badge">SEALED</span>
+        </div>
+
+        <div class="envelope-body">
+          <p class="reveal-event-title" id="reveal-event-title">Secret Santa Exchange</p>
+          <h1 class="reveal-salutation" id="reveal-salutation">Private assignment</h1>
+
+          <!-- Sealed state -->
+          <div id="reveal-sealed-block">
+            <p class="reveal-caution">
+              This match was decrypted locally in your browser. Confirm that nobody is looking at your screen before breaking the seal.
+            </p>
+            <button type="button" class="btn btn-primary" id="btn-break-seal">
+              Break Seal &amp; Reveal Match
+            </button>
+          </div>
+
+          <!-- Opened state -->
+          <div id="reveal-open-block" class="reveal-stage hidden">
+            <p class="match-label">You are Secret Santa for</p>
+            <p class="match-name" id="match-name" aria-live="polite"></p>
+
+            <div class="match-hint-box hidden" id="match-hint-box">
+              <p class="match-hint-label">Gift Hint / Wishlist</p>
+              <p class="match-hint-text" id="match-hint-text"></p>
+            </div>
+
+            <div class="event-meta-grid hidden" id="reveal-meta-grid"></div>
+
+            <div class="reveal-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-hide-match">
+                Hide Match Again
+              </button>
+              <span class="meta-key">Decrypted locally · 0 B sent</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <p class="reveal-footnote" id="reveal-footnote">
+        Bookmark this link to keep your assignment — nothing is stored on any server.
+        <a href="./" id="btn-create-own">Organize your own exchange</a>
+      </p>
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       PRIVACY & ZERO-NETWORK VERIFICATION DRAWER
+       ====================================================================== -->
+  <div id="audit-backdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="drawer-title">Privacy &amp; Zero-Network Audit</h2>
+        <button type="button" class="btn-icon" id="btn-close-audit" aria-label="Close privacy audit">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="audit-metrics">
+          <div class="audit-card">
+            <p class="audit-card-label">External Requests</p>
+            <p class="audit-card-value" id="audit-external-count">0 external</p>
+          </div>
+          <div class="audit-card">
+            <p class="audit-card-label">Storage &amp; Cookies</p>
+            <p class="audit-card-value" id="audit-storage-count">0 cookies · 0 keys</p>
+          </div>
+          <div class="audit-card">
+            <p class="audit-card-label">Egress Policy</p>
+            <p class="audit-card-value" id="audit-csp-status">connect-src 'none'</p>
+          </div>
+          <div class="audit-card">
+            <p class="audit-card-label">Crypto Engine</p>
+            <p class="audit-card-value" id="audit-crypto-status">AES-256-GCM ready</p>
+          </div>
+        </div>
+
+        <div class="audit-block">
+          <h3 class="audit-block-title">Enforced Content Security Policy</h3>
+          <p class="audit-text">
+            The browser enforces <code>connect-src 'none'</code>, blocking <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, and beacons from transmitting data anywhere.
+          </p>
+          <pre class="audit-code" id="audit-csp-raw"></pre>
+        </div>
+
+        <div class="audit-block">
+          <h3 class="audit-block-title">Live Resource Origin Log</h3>
+          <p class="audit-text">
+            Measured directly via the browser’s Performance Resource Timing API. Open DevTools → Network to independently confirm zero requests occur when drawing or revealing.
+          </p>
+          <ul class="resource-log" id="audit-resource-log"></ul>
+        </div>
+
+        <div class="audit-block">
+          <h3 class="audit-block-title">How Encryption &amp; Blind Mode Work</h3>
+          <p class="audit-text">
+            Each link packs a fresh 256-bit key, a 96-bit IV, and AES-256-GCM authenticated ciphertext into the URL hash (<code>#s1-…</code>). Per RFC 3986, URL fragments are never sent to GitHub Pages, CDNs, or HTTP logs. Plaintext pairings are immediately wiped from memory after links are sealed.
+          </p>
+        </div>
+
+        <div class="audit-block">
+          <h3 class="audit-block-title">Honest Threat Model</h3>
+          <ul class="threat-list">
+            <li><strong>Protected:</strong> GitHub Pages, proxies, and analytics networks never see participant names, wishlists, or matches. Ciphertext is opaque and tamper-evident.</li>
+            <li><strong>Keep in mind:</strong> Each link is self-contained (bearer secret). Anyone who receives the full URL can open that assignment, so send each link privately over a trusted messaging channel.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <span class="mono" id="audit-timestamp">Live check</span>
+        <div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-audit">Re-verify</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-wipe-session">Wipe Session</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>100% client-side · Zero servers · Zero analytics · Works offline once loaded</span>
+      <div class="footer-links">
+        <button type="button" class="footer-btn" id="btn-footer-audit">Verify Privacy</button>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
